@@ -174,12 +174,16 @@ export default {
     }
     
     const generateShortLink = async () => {
-      if (!formRef.value) return
+      if (!formRef.value || loading.value) return
+      
+      loading.value = true
+      const isValid = await formRef.value.validate().catch(() => false)
+      if (!isValid) {
+        loading.value = false
+        return
+      }
       
       try {
-        await formRef.value.validate()
-        loading.value = true
-        
         const startTime = Date.now()
         const response = await api.generateShortLink({
           originUrl: form.originUrl,
@@ -189,7 +193,6 @@ export default {
         const endTime = Date.now()
         const responseTime = endTime - startTime
         
-        // 计算统计数据
         const originalLength = form.originUrl.length
         const shortLength = data.data.shortUrl.length
         const savedChars = originalLength - shortLength
